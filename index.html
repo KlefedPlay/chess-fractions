@@ -67,10 +67,11 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            font-size: 32px;
+            font-size: 35px;
             cursor: pointer;
             user-select: none;
             position: relative;
+            font-weight: bold;
         }
         .light { background-color: var(--light-cell); }
         .dark { background-color: var(--dark-cell); }
@@ -189,21 +190,15 @@
     </div>
 
     <script>
-        /*
-          Юникод-символы фигур Капабланки:
-          Архиепископ (A/a): Слон + Конь. Используем символ ♝/♞ или замещаем графически. Юникод: 🩎 /   . Для простоты берем Ѧ / ѧ или символы Церкви. 
-          Канцлер (C/c): Ладья + Конь. Используем Ҏ / ҏ.
-        */
+        // Текстовые/Юникод маркеры, которые гарантированно есть на всех ПК и смартфонах
         const PIECE_SYMBOLS = {
-            'w': { 'r': '♜', 'n': '♞', 'a': '▲', 'b': '♝', 'q': '♛', 'k': '♚', 'c': '⚑', 'p': '♟' },
-            'b': { 'r': '♖', 'n': '♘', 'a': '△', 'b': '♗', 'q': '♕', 'k': '♔', 'c': '⚐', 'p': '♙' }
+            'w': { 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟', 'a': 'A', 'c': 'C' },
+            'b': { 'r': '♜', 'n': '♞', 'b': '♝', 'q': '♛', 'k': '♚', 'p': '♟', 'a': 'A', 'c': 'C' }
         };
 
-        // Названия фигур для логов
         const PIECE_NAMES = { 'r':'Л', 'n':'К', 'a':'А', 'b':'С', 'q':'Ф', 'k':'Кр', 'c':'Ц', 'p':'' };
 
         // Исходная расстановка Капабланки (10x8)
-        // Фигуры: Ладья, Конь, Архиепископ, Слон, Ферзь, Король, Слон, Канцлер, Конь, Ладья
         const INITIAL_BOARD = [
             ['br', 'bn', 'ba', 'bb', 'bq', 'bk', 'bb', 'bc', 'bn', 'br'],
             ['bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp', 'bp'],
@@ -215,19 +210,17 @@
             ['wr', 'wn', 'wa', 'wb', 'wq', 'wk', 'wb', 'wc', 'wn', 'wr']
         ];
 
-        // Оценки ценности фигур для ИИ
         const PIECE_VALUES = { 'p': 10, 'n': 30, 'b': 30, 'a': 70, 'c': 80, 'r': 50, 'q': 100, 'k': 20000 };
 
         let board = [];
         let turn = 'w';
         let selectedCell = null;
         let validMoves = [];
-        let gameMode = 'ai'; // 'ai' или 'p2p'
-        let myColor = 'w'; // В P2P определяется тем, кто хостит/подключается
+        let gameMode = 'ai';
+        let myColor = 'w';
         let peer = null;
         let conn = null;
 
-        // Инициализация игрового интерфейса и состояния
         function initGame() {
             board = JSON.parse(JSON.stringify(INITIAL_BOARD));
             turn = 'w';
@@ -258,27 +251,31 @@
                 document.getElementById('aiOptions').style.display = 'none';
                 document.getElementById('p2pOptions').style.display = 'block';
                 document.getElementById('modeAiBtn').style.opacity = '0.6';
-document.getElementById('modeP2pBtn').style.opacity = '1';
-if (!peer) initPeer();
-}
-initGame();
-}
-// Отрисовка доски
-function renderBoard() {
-const boardEl = document.getElementById('chessboard');
-boardEl.innerHTML = '';
-for (let r = 0; r < 8; r++) {
-for (let c = 0; c < 10; c++) {
-const cellEl = document.createElement('div');
+                document.getElementById('modeP2pBtn').style.opacity = '1';
+                if (!peer) initPeer();
+            }
+            initGame();
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById('chessboard');
+            boardEl.innerHTML = '';
+            for (let r = 0; r < 8; r++) {
+                for (let c = 0; c < 10; c++) {
+                    const cellEl = document.createElement('div');
 cellEl.classList.add('cell', (r + c) % 2 === 0 ? 'light' : 'dark');
 cellEl.dataset.row = r;
 cellEl.dataset.col = c;
 const piece = board[r][c];
 if (piece) {
 cellEl.textContent = PIECE_SYMBOLS[piece[0]][piece[1]];
-cellEl.style.color = piece[0] === 'w' ? '#ffffff' : '#000000';
+// Стилизация цвета фигур для 100% видимости на любых экранах
 if (piece[0] === 'w') {
-cellEl.style.textShadow = '0 0 3px #000000';
+cellEl.style.color = '#ffffff';
+cellEl.style.textShadow = '0 0 4px #000000, 0 0 2px #000000';
+} else {
+cellEl.style.color = '#1a1a1a';
+cellEl.style.textShadow = '0 0 2px #ffffff';
 }
 }
 if (selectedCell && selectedCell.r === r && selectedCell.c === c) {
@@ -312,12 +309,10 @@ if (board[r][c] === color + 'k') return false;
 }
 return true;
 }
-// Обработка клика по клетке
 function handleCellClick(r, c) {
 if (gameMode === 'ai' && turn !== myColor) return;
 if (gameMode === 'p2p' && turn !== myColor) return;
 const piece = board[r][c];
-// Если кликнули по клетке, куда можно сходить
 const move = validMoves.find(m => m.to.r === r && m.to.c === c);
 if (move) {
 executeMove(move);
@@ -327,7 +322,6 @@ conn.send({ type: 'move', move: move });
 endTurn();
 return;
 }
-// Выбор своей фигуры
 if (piece && piece[0] === turn) {
 selectedCell = { r, c };
 validMoves = getPieceMoves(board, r, c);
@@ -342,11 +336,9 @@ function executeMove(move) {
 const piece = board[move.from.r][move.from.c];
 board[move.to.r][move.to.c] = piece;
 board[move.from.r][move.from.c] = '';
-// Превращение пешек на крайних горизонталях
 if (piece[1] === 'p' && (move.to.r === 0 || move.to.r === 7)) {
-board[move.to.r][move.to.c] = piece[0] + 'q'; // По умолчанию в ферзя
+board[move.to.r][move.to.c] = piece[0] + 'q';
 }
-// Логирование хода
 const logEl = document.getElementById('moveLog');
 const colNames = ['a','b','c','d','e','f','g','h','i','j'];
 logEl.innerHTML += ${piece[0].toUpperCase()}: ${PIECE_NAMES[piece[1]]}${colNames[move.from.c]}${8-move.from.r} → ${colNames[move.to.c]}${8-move.to.r}<br>;
@@ -362,7 +354,6 @@ if (gameMode === 'ai' && turn !== myColor) {
 setTimeout(makeAiMove, 300);
 }
 }
-// Логика движения всех фигур (Правила Шахмат Капабланки)
 function getPieceMoves(currentBoard, r, c) {
 const moves = [];
 const piece = currentBoard[r][c];
@@ -374,28 +365,24 @@ if (toR >= 0 && toR < 8 && toC >= 0 && toC < 10) {
 const target = currentBoard[toR][toC];
 if (!target || target[0] !== color) {
 moves.push({ from: { r, c }, to: { r: toR, c: toC } });
-return !target; // продолжаем движение, если клетка пуста
+return !target;
 }
 }
-return false; // встретили преграду или вышли за пределы
+return false;
 };
-// Направления векторов движения
 const lineDirs = [[1,0], [-1,0], [0,1], [0,-1]];
 const diagDirs = [[1,1], [1,-1], [-1,1], [-1,-1]];
 const knightDirs = [[2,1], [2,-1], [-2,1], [-2,-1], [1,2], [1,-2], [-1,2], [-1,-2]];
 switch (type) {
-case 'p': // Пешка
+case 'p':
 const dir = color === 'w' ? -1 : 1;
 const startRow = color === 'w' ? 6 : 1;
-// Шаг вперед
 if (r + dir >= 0 && r + dir < 8 && !currentBoard[r + dir][c]) {
 moves.push({ from: { r, c }, to: { r: r + dir, c } });
-// Двойной шаг со старта
 if (r === startRow && !currentBoard[r + 2 * dir][c]) {
 moves.push({ from: { r, c }, to: { r: r + 2 * dir, c } });
 }
 }
-// Взятия по диагонали
 [-1, 1].forEach(dc => {
 const targetR = r + dir;
 const targetC = c + dc;
@@ -407,33 +394,32 @@ moves.push({ from: { r, c }, to: { r: targetR, c: targetC } });
 }
 });
 break;
-case 'r': // Ладья
+case 'r':
 lineDirs.forEach(d => { let step=1; while(addMove(r+d[0]*step, c+d[1]*step)) step++; });
 break;
-case 'b': // Слон
+case 'b':
 diagDirs.forEach(d => { let step=1; while(addMove(r+d[0]*step, c+d[1]*step)) step++; });
 break;
-case 'n': // Конь
+case 'n':
 knightDirs.forEach(d => addMove(r + d[0], c + d[1]));
 break;
-case 'q': // Ферзь
+case 'q':
 lineDirs.concat(diagDirs).forEach(d => { let step=1; while(addMove(r+d[0]*step, c+d[1]*step)) step++; });
 break;
-case 'k': // Король (без рокировок для простоты реализации движка)
+case 'k':
 lineDirs.concat(diagDirs).forEach(d => addMove(r + d[0], c + d[1]));
 break;
-case 'a': // Архиепископ (Слон + Конь)
+case 'a': // Архиепископ
 diagDirs.forEach(d => { let step=1; while(addMove(r+d[0]*step, c+d[1]*step)) step++; });
 knightDirs.forEach(d => addMove(r + d[0], c + d[1]));
 break;
-case 'c': // Канцлер (Ладья + Конь)
+case 'c': // Канцлер
 lineDirs.forEach(d => { let step=1; while(addMove(r+d[0]*step, c+d[1]*step)) step++; });
 knightDirs.forEach(d => addMove(r + d[0], c + d[1]));
 break;
 }
 return moves;
 }
-// Сборщик всех возможных ходов для стороны
 function getAllValidMoves(currentBoard, color) {
 let moves = [];
 for (let r = 0; r < 8; r++) {
@@ -445,13 +431,9 @@ moves = moves.concat(getPieceMoves(currentBoard, r, c));
 }
 return moves;
 }
-// ШАХМАТНЫЙ ИИ (Минимакс + Альфа-Бета + 2 Режима)
 function makeAiMove() {
 const selectEl = document.getElementById('aiLevel');
 const level = parseInt(selectEl.value);
-// Настройка глубины и режима на основе 8 уровней сложности
-// Уровни 1, 3, 5, 7 - Случайный/Хаотичный режим (ИИ добавляет фактор непредсказуемости)
-// Уровни 2, 4, 6, 8 - Стратегический/Агрессивный режим (Оптимальная игра)
 let depth = 1;
 let mode = 'strategic';
 if (level <= 2) depth = 1;
@@ -463,24 +445,18 @@ const moves = getAllValidMoves(board, turn);
 if (moves.length === 0) return;
 let bestMove = null;
 if (mode === 'random' && Math.random() < 0.45) {
-// В хаотичном режиме ИИ с вероятностью 45% делает случайный, но допустимый ход
 bestMove = moves[Math.floor(Math.random() * moves.length)];
 } else {
-// В стратегическом режиме ищет лучший ход через минимакс
 let bestValue = -Infinity;
-// Альфа-бета отсечение
 let alpha = -Infinity;
 let beta = Infinity;
-// Сортировка для ускорения отсечения альфа-бета
 moves.sort((a, b) => evaluateMoveValue(b) - evaluateMoveValue(a));
 for (let i = 0; i < moves.length; i++) {
 const move = moves[i];
-// Симулируем ход
 const tempPiece = board[move.to.r][move.to.c];
 board[move.to.r][move.to.c] = board[move.from.r][move.from.c];
 board[move.from.r][move.from.c] = '';
 let boardValue = -minimax(depth - 1, board, alpha, beta, false, turn === 'w' ? 'b' : 'w');
-// Возвращаем доску в исходное состояние
 board[move.from.r][move.from.c] = board[move.to.r][move.to.c];
 board[move.to.r][move.to.c] = tempPiece;
 if (boardValue > bestValue) {
@@ -495,12 +471,10 @@ if (!bestMove) bestMove = moves[Math.floor(Math.random() * moves.length)];
 executeMove(bestMove);
 endTurn();
 }
-// Быстрая оценка веса взятия для первичной сортировки ходов
 function evaluateMoveValue(move) {
 const target = board[move.to.r][move.to.c];
 return target ? PIECE_VALUES[target[1]] : 0;
 }
-// Алгоритм Минимакса с Альфа-Бета отсечением
 function minimax(depth, currentBoard, alpha, beta, isMaximizing, currentTurn) {
 if (depth === 0) {
 return evaluateBoard(currentBoard, currentTurn);
@@ -539,7 +513,6 @@ if (beta <= alpha) break;
 return minEval;
 }
 }
-// Оценочная функция состояния доски (позиционный анализ + материальный вес)
 function evaluateBoard(currentBoard, aiTurn) {
 let score = 0;
 for (let r = 0; r < 8; r++) {
@@ -547,32 +520,25 @@ for (let c = 0; c < 10; c++) {
 const piece = currentBoard[r][c];
 if (piece) {
 let value = PIECE_VALUES[piece[1]];
-// Дополнительные очки за позиционное удержание центра (4 центральные вертикали доски 10x8)
 if (c >= 3 && c <= 6 && r >= 2 && r <= 5) {
 value += (piece[1] === 'p' ? 2 : 5);
 }
-if (piece[0] === aiTurn) {
-score += value;
-} else {
-score -= value;
-}
+if (piece[0] === aiTurn) score += value;
+else score -= value;
 }
 }
 }
 return score;
 }
-// СЕТЕВАЯ СИСТЕМА P2P (PeerJS)
 function initPeer() {
-// Создаем экземпляр Peer без указания ID (сервер сгенерирует случайный)
 peer = new Peer();
 peer.on('open', (id) => {
 document.getElementById('myId').value = id;
 });
-// Слушаем входящие подключения
 peer.on('connection', (incomingConn) => {
-if (conn) return; // Если уже играем, игнорируем новые подключения
+if (conn) return;
 conn = incomingConn;
-myColor = 'b'; // Хост играет черными, подключившийся — белыми
+myColor = 'b';
 setupConnection();
 document.getElementById('moveLog').innerHTML += 'Игрок подключился! Вы играете за ЧЕРНЫХ.
 ';
@@ -586,7 +552,7 @@ alert('Пожалуйста, введите ID соперника');
 return;
 }
 conn = peer.connect(peerId);
-myColor = 'w'; // Инициатор подключения играет за БЕЛЫХ
+myColor = 'w';
 setupConnection();
 document.getElementById('moveLog').innerHTML += 'Подключение выполнено успешно! Вы играете за БЕЛЫХ.
 ';
@@ -605,5 +571,4 @@ document.getElementById('moveLog').innerHTML += 'Соединение разор
 conn = null;
 });
 }
-// Запуск игры по умолчанию при загрузке страницы
 initGame();
